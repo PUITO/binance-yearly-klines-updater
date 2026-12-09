@@ -5,6 +5,7 @@ Fetches from https://data.binance.vision (bulk historical/daily archives).
 Note: Standard intervals are 1m/3m/5m/15m/30m etc. 10m is not supported by Binance; using 15m instead of 10m.
 Stores data by year: {year}/{interval}/{symbol}.parquet (zstd compressed, optimized dtypes).
 Updates only new daily data for the current year.
+Note: From 2025-01-01 SPOT timestamps are in microseconds.
 """
 
 import os
@@ -72,7 +73,9 @@ def download_daily_kline(symbol, interval, date_str):
                 df = df.astype(DTYPES)
                 df["symbol"] = symbol
                 df["interval"] = interval
-                df["year"] = pd.to_datetime(df["open_time"], unit="ms", utc=True).dt.year
+                # Handle microsecond timestamps from 2025 onwards
+                unit = "us" if df["open_time"].iloc[0] > 10**15 else "ms"
+                df["year"] = pd.to_datetime(df["open_time"], unit=unit, utc=True).dt.year
                 return df
     except Exception as e:
         logger.error(f"Error downloading {symbol} {interval} {date_str}: {e}")
