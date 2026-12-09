@@ -1,0 +1,28 @@
+name: Daily Binance Klines Update to HF
+
+on:
+  schedule:
+    # Run daily at 06:00 UTC (after Binance daily data is available)
+    - cron: '0 6 * * *'
+  workflow_dispatch:  # Allow manual trigger
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          pip install pandas pyarrow requests huggingface_hub
+
+      - name: Run updater
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python update_klines.py
